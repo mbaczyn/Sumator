@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sumowanie liczb</title>
+</head>
+<body>
+<h1>Sumowanie liczb</h1>
+<form id="formularz">
+<label for="a">Pierwsza liczba:</label>
+<input id="a" type="text" inputmode="decimal" required>
+<br><br>
+<label for="b">Druga liczba:</label>
+<input id="b" type="text" inputmode="decimal" required>
+<br><br>
+<button type="submit">Sumuj</button>
+</form>
+<script>
+document.getElementById('formularz').addEventListener('submit', async (event) => {
+event.preventDefault();
+try {
+const response = await fetch('/sumuj', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+a: document.getElementById('a').value,
+b: document.getElementById('b').value
+})
+});
+const data = await response.json();
+alert(response.ok ? `Suma: ${data.wynik}` : data.blad);
+} catch (error) {
+alert('Nie udało się połączyć z serwerem.');
+}
+});
+</script>
+</body>
+</html>
