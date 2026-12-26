@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c32">
+  <title>Historia obliczeń – Sumator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 32px 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #18352d;
+      background: linear-gradient(145deg, #e8f5ee, #c9e6d7 55%, #f7eee2);
+    }
+    main { width: min(100%, 900px); margin: 0 auto; }
+    header, .panel {
+      background: rgba(255,255,255,.95); border: 1px solid #fff;
+      border-radius: 20px; box-shadow: 0 12px 38px rgba(24,67,51,.10);
+    }
+    header { padding: 24px 28px; margin-bottom: 18px; }
+    h1 { margin: 0 0 6px; color: #b52e35; font-size: clamp(25px, 5vw, 34px); }
+    p { margin: 0; color: #668078; }
+    .panel { padding: 22px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+    input {
+      flex: 1 1 220px; min-height: 43px; padding: 10px 12px;
+      border: 1px solid #d5e5dc; border-radius: 10px; font: inherit;
+    }
+    button, .download, .back {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 43px; padding: 10px 15px; border: 0; border-radius: 10px;
+      background: #176b4b; color: white; font: inherit; font-weight: 650;
+      text-decoration: none; cursor: pointer;
+    }
+    .download { background: #b52e35; }
+    .back { background: #e8f2ec; color: #276247; }
+    .stats { margin: 4px 0 14px; color: #527065; font-size: 14px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e1ece5; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 580px; text-align: left; }
+    th, td { padding: 13px 14px; border-bottom: 1px solid #e8f0eb; }
+    th { background: #f1f7f3; color: #31574a; font-size: 13px; }
+    td { font-variant-numeric: tabular-nums; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #f8fbf9; }
+    .empty, .error { padding: 26px 10px; text-align: center; color: #668078; }
+    .error { color: #b52e35; }
+    @media (max-width: 560px) {
+      body { padding: 18px 10px; }
+      header, .panel { padding: 18px; }
+      .toolbar > * { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>📊 Historia obliczeń</h1>
+      <p>Wszystkie działania zapisane przez Świąteczny Sumator.</p>
+    </header>
+    <section class="panel">
+      <div class="toolbar">
+        <input id="filter" type="search" placeholder="Filtruj po liczbach lub wyniku…" aria-label="Filtruj historię">
+        <button id="refresh" type="button">↻ Odśwież</button>
+        <a class="download" href="/api/historia">Pobierz CSV</a>
+        <a class="back" href="/">← Wróć do sumatora</a>
+      </div>
+      <div id="stats" class="stats">Ładowanie historii…</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data i godzina</th><th>Pierwsza liczba</th><th>Druga liczba</th><th>Wynik</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="4" class="empty">Ładowanie…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="message" aria-live="polite"></div>
+    </section>
+  </main>
+  <script>
+    let historyRecords = [];
+    const rows = document.getElementById("rows");
+    const stats = document.getElementById("stats");
+    const message = document.getElementById("message");
+    const filter = document.getElementById("filter");
+
+    function render() {
+      const term = filter.value.trim().toLocaleLowerCase("pl");
+      const visible = historyRecords.filter(row =>
+        [row.a, row.b, row.wynik, row.data].some(value =>
+          String(value ?? "").toLocaleLowerCase("pl").includes(term)
+        )
+      );
+      stats.textContent = `Zapisanych działań: ${historyRecords.length} · Widocznych: ${visible.length}`;
+      rows.replaceChildren();
+      if (!visible.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "empty";
+        td.textContent = historyRecords.length ? "Brak wyników dla tego filtra." : "Historia jest jeszcze pusta.";
+        tr.append(td); rows.append(tr); return;
+      }
+      for (const row of visible) {
+        const tr = document.createElement("tr");
+        const date = new Date(row.data);
+        const values = [
+          Number.isNaN(date.getTime()) ? row.data : date.toLocaleString("pl-PL"),
+          row.a, row.b, row.wynik
+        ];
+        for (const value of values) {
+          const td = document.createElement("td");
+          td.textContent = String(value ?? "");
+          tr.append(td);
+        }
+        rows.append(tr);
+      }
+    }
+
+    async function loadHistory() {
+      const button = document.getElementById("refresh");
+      button.disabled = true;
+      button.textContent = "Ładowanie…";
+      message.className = "";
+      message.textContent = "";
+      try {
+        const response = await fetch("/api/historia?format=json", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.blad || "Nie udało się pobrać danych.");
+        historyRecords = Array.isArray(data.records) ? data.records : [];
+        render();
+      } catch (error) {
+        rows.replaceChildren();
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4; td.className = "empty"; td.textContent = "Nie udało się załadować historii.";
+        tr.append(td); rows.append(tr);
+        message.className = "error";
+        message.textContent = error.message;
+        stats.textContent = "Błąd pobierania danych.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "↻ Odśwież";
+      }
+    }
+    filter.addEventListener("input", render);
+    document.getElementById("refresh").addEventListener("click", loadHistory);
+    loadHistory();
+  </script>
+</body>
+</html>
