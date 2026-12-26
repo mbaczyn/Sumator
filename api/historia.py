@@ -45,7 +45,7 @@ class handler(BaseHTTPRequestHandler):
                     row.get("wynik", ""),
                 ])
 
-            body = ("\\ufeff" + output.getvalue()).encode("utf-8")
+            body = ("\ufeff" + output.getvalue()).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header(
