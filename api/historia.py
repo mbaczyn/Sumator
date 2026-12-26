@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler
 from io import StringIO
+from urllib.parse import urlparse, parse_qs
 import csv
 import json
 
@@ -18,12 +19,25 @@ class handler(BaseHTTPRequestHandler):
                 if saved is not None:
                     records.append(json.loads(saved.body.decode("utf-8")))
 
-            records.sort(key=lambda row: row.get("data", ""))
+            records.sort(key=lambda row: row.get("data", ""), reverse=True)
+
+            if parse_qs(urlparse(self.path).query).get("format") == ["json"]:
+                body = json.dumps(
+                    {"records": records, "count": len(records)},
+                    ensure_ascii=False,
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
 
             output = StringIO(newline="")
             writer = csv.writer(output)
             writer.writerow(["data", "liczba_a", "liczba_b", "wynik"])
-            for row in records:
+            for row in reversed(records):
                 writer.writerow([
                     row.get("data", ""),
                     row.get("a", ""),
@@ -31,8 +45,7 @@ class handler(BaseHTTPRequestHandler):
                     row.get("wynik", ""),
                 ])
 
-            # BOM ułatwia poprawne otwarcie polskich znaków w Excelu.
-            body = ("\ufeff" + output.getvalue()).encode("utf-8")
+            body = ("\\ufeff" + output.getvalue()).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header(
