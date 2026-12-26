@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
 from uuid import uuid4
 import json
+import logging
 
 from vercel.blob import sync as blob
 
@@ -66,6 +67,8 @@ class handler(BaseHTTPRequestHandler):
                 content_type="application/json",
             )
         except Exception:
+            # Szczegóły błędu trafiają do Runtime Logs Vercel (bez ujawniania ich użytkownikowi).
+            logging.exception("Vercel Blob upload failed")
             # Nie zwracamy sukcesu, jeśli zapis historii się nie powiódł.
             send_json(
                 self,
