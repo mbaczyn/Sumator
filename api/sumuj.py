@@ -63,7 +63,7 @@ class handler(BaseHTTPRequestHandler):
             blob.put_blob(
                 f"{HISTORY_PREFIX}{uuid4().hex}.json",
                 json.dumps(record, ensure_ascii=False).encode("utf-8"),
-                access="private",
+                access="public",
                 content_type="application/json",
             )
         except Exception:
