@@ -111,7 +111,16 @@
             box-shadow: 0 10px 20px rgba(177, 37, 51, .28);
         }
         button:active { transform: translateY(0); }
-        .history-link {\n            display: inline-block;\n            margin-top: 18px;\n            color: #267653;\n            font-size: 13px;\n            font-weight: 650;\n            text-decoration: none;\n        }\n        .history-link:hover { text-decoration: underline; }\n        .footer {
+        .history-link {
+            display: inline-block;
+            margin-top: 18px;
+            color: #267653;
+            font-size: 13px;
+            font-weight: 650;
+            text-decoration: none;
+        }
+        .history-link:hover { text-decoration: underline; }
+        .footer {
             margin: 22px 0 0;
             color: #789087;
             font-size: 12px;
@@ -170,7 +179,10 @@
             <button type="submit">🎁 Sumuj</button>
         </form>
 
-        <a class="history-link" href="/api/historia">📥 Pobierz historię obliczeń (CSV)</a>\n\n        <p class="footer">Wesołych Świąt i samych dobrych wyników!</p>
+        <a class="history-link" href="/historia.html">📊 Przeglądaj historię</a>
+        <a class="history-link" href="/api/historia">📥 Pobierz historię obliczeń (CSV)</a>
+
+        <p class="footer">Wesołych Świąt i samych dobrych wyników!</p>
     </main>
     <script>
         document.getElementById("formularz").addEventListener("submit", async (event) => {
