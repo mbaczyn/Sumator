@@ -15,7 +15,7 @@ class handler(BaseHTTPRequestHandler):
         try:
             records = []
             for item in blob.query_blobs(prefix=HISTORY_PREFIX):
-                saved = blob.get_blob(item.pathname, access="private")
+                saved = blob.get_blob(item.pathname, access="public")
                 if saved is not None:
                     records.append(json.loads(saved.body.decode("utf-8")))
 
